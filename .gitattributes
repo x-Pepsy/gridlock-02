@@ -1,0 +1,2 @@
+# cmd.exe needs Windows line ends in a batch file, also when it comes out of a ZIP
+*.bat -text
