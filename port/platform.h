@@ -1,117 +1,25 @@
-// Windows side of GRIDLOCK '02: what gridlock.cpp otherwise gets from macOS.
+// What gridlock.cpp otherwise gets from macOS, for Windows and Linux.
 //
-//   - the part of Core Graphics and Core Text it paints signs and lettering with
+//   - the part of Core Graphics and Core Text it paints signs and lettering with (paint.cpp)
 //   - the OpenGL 4.1 functions, looked up at start-up
-//   - sound output, window, keyboard, mouse, clock
+//   - sound output, window, keyboard, mouse, clock (windows.cpp or linux.cpp)
 //
-// Nothing here includes <windows.h>, whose names collide with the game's; that stays in platform.cpp.
+// Nothing here includes <windows.h> or the X11 headers, whose names collide with the game's.
 #pragma once
-#ifndef APIENTRY
-#define APIENTRY __stdcall
-#endif
-#include <GL/glcorearb.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <io.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <sys/mman.h>
+#endif
 
 #include <cstdint>
 #include <string>
 
-#ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
-#define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
-#endif
-
-// ---- OpenGL ------------------------------------------------------------------
-#define GRIDLOCK_GL(X) \
-  X(PFNGLACTIVETEXTUREPROC, glActiveTexture) \
-  X(PFNGLATTACHSHADERPROC, glAttachShader) \
-  X(PFNGLBEGINQUERYPROC, glBeginQuery) \
-  X(PFNGLBINDBUFFERPROC, glBindBuffer) \
-  X(PFNGLBINDBUFFERBASEPROC, glBindBufferBase) \
-  X(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) \
-  X(PFNGLBINDRENDERBUFFERPROC, glBindRenderbuffer) \
-  X(PFNGLBINDTEXTUREPROC, glBindTexture) \
-  X(PFNGLBINDVERTEXARRAYPROC, glBindVertexArray) \
-  X(PFNGLBLENDFUNCPROC, glBlendFunc) \
-  X(PFNGLBLENDFUNCSEPARATEPROC, glBlendFuncSeparate) \
-  X(PFNGLBLITFRAMEBUFFERPROC, glBlitFramebuffer) \
-  X(PFNGLBUFFERDATAPROC, glBufferData) \
-  X(PFNGLCLEARPROC, glClear) \
-  X(PFNGLCLEARCOLORPROC, glClearColor) \
-  X(PFNGLCOMPILESHADERPROC, glCompileShader) \
-  X(PFNGLCREATEPROGRAMPROC, glCreateProgram) \
-  X(PFNGLCREATESHADERPROC, glCreateShader) \
-  X(PFNGLDELETEBUFFERSPROC, glDeleteBuffers) \
-  X(PFNGLDELETEFRAMEBUFFERSPROC, glDeleteFramebuffers) \
-  X(PFNGLDELETERENDERBUFFERSPROC, glDeleteRenderbuffers) \
-  X(PFNGLDELETESHADERPROC, glDeleteShader) \
-  X(PFNGLDELETETEXTURESPROC, glDeleteTextures) \
-  X(PFNGLDELETEVERTEXARRAYSPROC, glDeleteVertexArrays) \
-  X(PFNGLDEPTHFUNCPROC, glDepthFunc) \
-  X(PFNGLDEPTHMASKPROC, glDepthMask) \
-  X(PFNGLDISABLEPROC, glDisable) \
-  X(PFNGLDRAWARRAYSPROC, glDrawArrays) \
-  X(PFNGLDRAWBUFFERPROC, glDrawBuffer) \
-  X(PFNGLDRAWELEMENTSPROC, glDrawElements) \
-  X(PFNGLDRAWELEMENTSINSTANCEDPROC, glDrawElementsInstanced) \
-  X(PFNGLENABLEPROC, glEnable) \
-  X(PFNGLENABLEVERTEXATTRIBARRAYPROC, glEnableVertexAttribArray) \
-  X(PFNGLENDQUERYPROC, glEndQuery) \
-  X(PFNGLFINISHPROC, glFinish) \
-  X(PFNGLFLUSHPROC, glFlush) \
-  X(PFNGLFRAMEBUFFERRENDERBUFFERPROC, glFramebufferRenderbuffer) \
-  X(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) \
-  X(PFNGLFRAMEBUFFERTEXTURELAYERPROC, glFramebufferTextureLayer) \
-  X(PFNGLFRONTFACEPROC, glFrontFace) \
-  X(PFNGLGENBUFFERSPROC, glGenBuffers) \
-  X(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
-  X(PFNGLGENQUERIESPROC, glGenQueries) \
-  X(PFNGLGENRENDERBUFFERSPROC, glGenRenderbuffers) \
-  X(PFNGLGENTEXTURESPROC, glGenTextures) \
-  X(PFNGLGENVERTEXARRAYSPROC, glGenVertexArrays) \
-  X(PFNGLGENERATEMIPMAPPROC, glGenerateMipmap) \
-  X(PFNGLGETPROGRAMINFOLOGPROC, glGetProgramInfoLog) \
-  X(PFNGLGETPROGRAMIVPROC, glGetProgramiv) \
-  X(PFNGLGETQUERYOBJECTIVPROC, glGetQueryObjectiv) \
-  X(PFNGLGETQUERYOBJECTUI64VPROC, glGetQueryObjectui64v) \
-  X(PFNGLGETSHADERINFOLOGPROC, glGetShaderInfoLog) \
-  X(PFNGLGETSHADERIVPROC, glGetShaderiv) \
-  X(PFNGLGETUNIFORMBLOCKINDEXPROC, glGetUniformBlockIndex) \
-  X(PFNGLGETUNIFORMLOCATIONPROC, glGetUniformLocation) \
-  X(PFNGLLINKPROGRAMPROC, glLinkProgram) \
-  X(PFNGLMULTIDRAWARRAYSPROC, glMultiDrawArrays) \
-  X(PFNGLPIXELSTOREIPROC, glPixelStorei) \
-  X(PFNGLPOLYGONOFFSETPROC, glPolygonOffset) \
-  X(PFNGLREADBUFFERPROC, glReadBuffer) \
-  X(PFNGLRENDERBUFFERSTORAGEMULTISAMPLEPROC, glRenderbufferStorageMultisample) \
-  X(PFNGLSAMPLEMASKIPROC, glSampleMaski) \
-  X(PFNGLSCISSORPROC, glScissor) \
-  X(PFNGLSHADERSOURCEPROC, glShaderSource) \
-  X(PFNGLTEXIMAGE2DPROC, glTexImage2D) \
-  X(PFNGLTEXIMAGE2DMULTISAMPLEPROC, glTexImage2DMultisample) \
-  X(PFNGLTEXIMAGE3DPROC, glTexImage3D) \
-  X(PFNGLTEXPARAMETERFPROC, glTexParameterf) \
-  X(PFNGLTEXPARAMETERIPROC, glTexParameteri) \
-  X(PFNGLTEXSUBIMAGE2DPROC, glTexSubImage2D) \
-  X(PFNGLTEXSUBIMAGE3DPROC, glTexSubImage3D) \
-  X(PFNGLUNIFORM1FPROC, glUniform1f) \
-  X(PFNGLUNIFORM1IPROC, glUniform1i) \
-  X(PFNGLUNIFORM2FPROC, glUniform2f) \
-  X(PFNGLUNIFORM3FPROC, glUniform3f) \
-  X(PFNGLUNIFORM4FVPROC, glUniform4fv) \
-  X(PFNGLUNIFORMBLOCKBINDINGPROC, glUniformBlockBinding) \
-  X(PFNGLUNIFORMMATRIX4FVPROC, glUniformMatrix4fv) \
-  X(PFNGLUSEPROGRAMPROC, glUseProgram) \
-  X(PFNGLVERTEXATTRIB1FPROC, glVertexAttrib1f) \
-  X(PFNGLVERTEXATTRIB4FPROC, glVertexAttrib4f) \
-  X(PFNGLVERTEXATTRIBDIVISORPROC, glVertexAttribDivisor) \
-  X(PFNGLVERTEXATTRIBPOINTERPROC, glVertexAttribPointer) \
-  X(PFNGLVIEWPORTPROC, glViewport)
-#define X(type, name) extern type name;
-GRIDLOCK_GL(X)
-#undef X
+#include "gl.h"
 
 // ---- Core Graphics -----------------------------------------------------------
 typedef double CGFloat;
@@ -196,15 +104,20 @@ double CTLineGetTypographicBounds(CTLineRef l, CGFloat *, CGFloat *, CGFloat *);
 void CTLineDraw(CTLineRef l, CGContextRef g);
 
 // ---- files ---------------------------------------------------------------------
+#ifdef _WIN32
 enum { PROT_READ = 1, PROT_WRITE = 2, MAP_ANON = 1, MAP_PRIVATE = 2 };
 void *mmap(void *, size_t n, int, int, int, long);  // fresh zeroed pages only
 int munmap(void *p, size_t);
 static inline int mkdir(const char *p, int) { return ::mkdir(p); }
 static inline int fsync(int f) { return _commit(f); }
+#else
+enum { O_BINARY = 0 };
+#endif
 
 // ---- sound, window, clock --------------------------------------------------------
 typedef void *AudioUnit;
 namespace plat {
+std::string saveFolder();                      // empty when there is none
 int rename(const char *from, const char *to);  // takes the place of a file that is already there, as POSIX has it
 void alert(const char *text);
 

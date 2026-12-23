@@ -1,10 +1,9 @@
-// Windows side of GRIDLOCK '02: a small painter that stands in for Core Graphics and Core Text.
+// GRIDLOCK '02 without a Mac: a small painter that stands in for Core Graphics and Core Text.
 // Shapes are filled with the non-zero winding rule, eight sub-lines to a pixel row and exact coverage along them. Letters come from the installed
-// fonts as outlines (GDI), scaled to the proportions of the Mac typeface they replace, so that everything laid out for those still fits.
-#define NOMINMAX
-#include <windows.h>
-
+// fonts as outlines (font.h), scaled to the proportions of the Mac typeface they replace, so that everything laid out for those still fits.
 #include "platform.h"
+
+#include "font.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,11 +14,9 @@
 #include <vector>
 
 namespace {
-struct P2 {
-  double x, y;
-};
-typedef std::vector<P2> Poly;
-typedef std::vector<Poly> Polys;
+using font::P2;
+using font::Poly;
+using font::Polys;
 const double PI = 3.14159265358979323846;
 
 struct State {
@@ -262,44 +259,55 @@ struct Stand {
   double cap, wide;  // height of the capitals and mean width of A-Z in the Mac typeface, as shares of the type size
   double small;      // small capitals in place of lower case: their size, or 0
   struct {
-    const wchar_t *name;
+    const char *name;
     int weight;
-  } font[6];
+  } font[12];
 };
-// Typefaces to look for, best first. The last ones come with every Windows since 8.1 or so.
+// Typefaces to look for, best first. Before the free ones the last comes with every Windows since 8.1 or so.
 const Stand STANDS[] = {
-    {"HelveticaNeue-CondensedBlack",
-     .72,
-     .54,
-     0,
-     {{L"Swis721 BlkCn BT", 400}, {L"Helvetica Neue Condensed Black", 900}, {L"Franklin Gothic Demi Cond", 400}, {L"Bahnschrift Condensed", 700}, {L"Impact", 400}}},
-    {"HelveticaNeue-CondensedBold", .72, .52, 0, {{L"Swis721 Cn BT", 700}, {L"Arial Narrow", 700}, {L"Bahnschrift Condensed", 700}, {L"Arial", 700}}},
-    {"Helvetica-Bold", .72, .688, 0, {{L"Arial", 700}}},
-    {"MarkerFelt-Wide", .75, .60, 0, {{L"Marker Felt", 700}, {L"Comic Sans MS", 700}, {L"Segoe Print", 700}, {L"Arial", 700}}},
-    {"Impact", .791, .509, 0, {{L"Impact", 400}, {L"Arial Black", 400}, {L"Arial", 700}}},
-    {"Futura-CondensedExtraBold", .755, .53, 0, {{L"Futura XBlkCn BT", 400}, {L"Tw Cen MT Condensed Extra Bold", 400}, {L"Swis721 BlkCn BT", 400}, {L"Bahnschrift Condensed", 700}, {L"Impact", 400}}},
-    {"Copperplate-Bold", .60, .66, .80, {{L"Copperplate Gothic Bold", 400}, {L"Cambria", 700}, {L"Georgia", 700}, {L"Times New Roman", 700}}},
-    {"BrushScriptMT", .63, .60, 0, {{L"Brush Script MT", 400}, {L"CommercialScript BT", 400}, {L"Segoe Script", 700}, {L"Comic Sans MS", 700}}},
-    {"Rockwell-Bold", .68, .72, 0, {{L"Rockwell", 700}, {L"Sitka Heading", 700}, {L"Georgia", 700}, {L"Cambria", 700}}},
-    {"Chalkduster", .74, .78, 0, {{L"Chalkduster", 400}, {L"Segoe Print", 700}, {L"Comic Sans MS", 700}}},
-    {"Menlo-Bold", .729, .602, 0, {{L"Menlo", 700}, {L"DejaVu Sans Mono", 700}, {L"Cascadia Mono", 700}, {L"Consolas", 700}, {L"Lucida Console", 700}}},
-    {"DINCondensed-Bold", .712, .412, 0, {{L"DIN Condensed", 700}, {L"Bahnschrift Condensed", 700}, {L"Arial Narrow", 700}, {L"Impact", 400}}},
+    {"HelveticaNeue-CondensedBlack", .72, .54, 0,
+     {{"Swis721 BlkCn BT", 400}, {"Helvetica Neue Condensed Black", 900}, {"Franklin Gothic Demi Cond", 400}, {"Bahnschrift Condensed", 700}, {"Impact", 400},
+      {"Anton", 400}, {"Oswald", 700}, {"Roboto Condensed", 700}, {"Open Sans Condensed", 700}, {"Liberation Sans Narrow", 700}, {"DejaVu Sans Condensed", 700},
+      {"DejaVu Sans", 700}}},
+    {"HelveticaNeue-CondensedBold", .72, .52, 0,
+     {{"Swis721 Cn BT", 700}, {"Arial Narrow", 700}, {"Bahnschrift Condensed", 700}, {"Arial", 700}, {"Liberation Sans Narrow", 700}, {"Roboto Condensed", 700},
+      {"Open Sans Condensed", 700}, {"Oswald", 700}, {"DejaVu Sans Condensed", 700}, {"DejaVu Sans", 700}}},
+    {"Helvetica-Bold", .72, .688, 0, {{"Arial", 700}, {"Liberation Sans", 700}, {"Arimo", 700}, {"FreeSans", 700}, {"Noto Sans", 700}, {"DejaVu Sans", 700}}},
+    {"MarkerFelt-Wide", .75, .60, 0,
+     {{"Marker Felt", 700}, {"Comic Sans MS", 700}, {"Segoe Print", 700}, {"Arial", 700}, {"Permanent Marker", 400}, {"Comic Neue", 700}, {"Comic Relief", 700},
+      {"Ubuntu", 700}, {"DejaVu Sans", 700}}},
+    {"Impact", .791, .509, 0,
+     {{"Impact", 400}, {"Arial Black", 400}, {"Arial", 700}, {"Anton", 400}, {"League Gothic", 400}, {"Oswald", 700}, {"Liberation Sans Narrow", 700},
+      {"DejaVu Sans Condensed", 700}, {"DejaVu Sans", 700}}},
+    {"Futura-CondensedExtraBold", .755, .53, 0,
+     {{"Futura XBlkCn BT", 400}, {"Tw Cen MT Condensed Extra Bold", 400}, {"Swis721 BlkCn BT", 400}, {"Bahnschrift Condensed", 700}, {"Impact", 400},
+      {"League Spartan", 700}, {"Anton", 400}, {"Oswald", 700}, {"Liberation Sans Narrow", 700}, {"DejaVu Sans Condensed", 700}, {"DejaVu Sans", 700}}},
+    {"Copperplate-Bold", .60, .66, .80,
+     {{"Copperplate Gothic Bold", 400}, {"Cambria", 700}, {"Georgia", 700}, {"Times New Roman", 700}, {"Caladea", 700}, {"Gelasio", 700},
+      {"Liberation Serif", 700}, {"DejaVu Serif", 700}, {"DejaVu Sans", 700}}},
+    {"BrushScriptMT", .63, .60, 0,
+     {{"Brush Script MT", 400}, {"CommercialScript BT", 400}, {"Segoe Script", 700}, {"Comic Sans MS", 700}, {"Pacifico", 400}, {"Kaushan Script", 400},
+      {"Dancing Script", 700}, {"Z003", 500}, {"DejaVu Serif", 700}, {"DejaVu Sans", 700}}},
+    {"Rockwell-Bold", .68, .72, 0,
+     {{"Rockwell", 700}, {"Sitka Heading", 700}, {"Georgia", 700}, {"Cambria", 700}, {"Rokkitt", 700}, {"Roboto Slab", 700}, {"DejaVu Serif", 700},
+      {"Liberation Serif", 700}, {"DejaVu Sans", 700}}},
+    {"Chalkduster", .74, .78, 0,
+     {{"Chalkduster", 400}, {"Segoe Print", 700}, {"Comic Sans MS", 700}, {"Fredericka the Great", 400}, {"Comic Neue", 700}, {"Ubuntu", 700},
+      {"DejaVu Sans", 700}}},
+    {"Menlo-Bold", .729, .602, 0,
+     {{"Menlo", 700}, {"DejaVu Sans Mono", 700}, {"Cascadia Mono", 700}, {"Consolas", 700}, {"Lucida Console", 700}, {"Liberation Mono", 700},
+      {"Ubuntu Mono", 700}, {"Noto Sans Mono", 700}, {"DejaVu Sans", 700}}},
+    {"DINCondensed-Bold", .712, .412, 0,
+     {{"DIN Condensed", 700}, {"Bahnschrift Condensed", 700}, {"Arial Narrow", 700}, {"Impact", 400}, {"Oswald", 700}, {"Roboto Condensed", 700},
+      {"Liberation Sans Narrow", 700}, {"DejaVu Sans Condensed", 700}, {"DejaVu Sans", 700}}},
 };
 
 struct Face {
-  static const int EM = 2048;
-  HFONT font = nullptr;
-  double sx = 1. / EM, sy = 1. / EM, cap = .7, small = 0;
+  font::File *file = nullptr;
+  double sx = 1, sy = 1, cap = .7, small = 0;
   std::unordered_map<int, Glyph> got;
 };
-std::mutex faceLock;  // one at a time may ask GDI; what has been read stays
-
-HDC paper() {
-  static HDC dc = CreateCompatibleDC(nullptr);
-  return dc;
-}
-const MAT2 UPRIGHT = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
-double fx(const FIXED &f) { return f.value + f.fract / 65536.; }
+std::mutex faceLock;  // one at a time may look into the fonts; what has been read stays
 
 const Glyph &glyph(Face &f, int c) {
   auto it = f.got.find(c);
@@ -310,54 +318,19 @@ const Glyph &glyph(Face &f, int c) {
     k = f.small;
     c -= 32;
   }
-  const double sx = f.sx * k, sy = f.sy * k;
-  const HGDIOBJ old = SelectObject(paper(), f.font);
-  GLYPHMETRICS gm = {};
-  if (GetGlyphOutlineW(paper(), (UINT)c, GGO_METRICS | GGO_UNHINTED, &gm, 0, nullptr, &UPRIGHT) != GDI_ERROR) o.adv = gm.gmCellIncX * sx;
-  const DWORD n = GetGlyphOutlineW(paper(), (UINT)c, GGO_NATIVE | GGO_UNHINTED, &gm, 0, nullptr, &UPRIGHT);
-  if (n != GDI_ERROR && n > 0) {
-    std::vector<DWORD> raw(n / 4 + 1);
-    char *b = (char *)raw.data();
-    if (GetGlyphOutlineW(paper(), (UINT)c, GGO_NATIVE | GGO_UNHINTED, &gm, n, b, &UPRIGHT) != GDI_ERROR)
-      for (DWORD a = 0; a + sizeof(TTPOLYGONHEADER) <= n;) {
-        const TTPOLYGONHEADER *h = (const TTPOLYGONHEADER *)(b + a);
-        Poly p;
-        P2 q{fx(h->pfxStart.x), fx(h->pfxStart.y)};
-        p.push_back(q);
-        for (DWORD e = a + sizeof *h; e < a + h->cb;) {
-          const TTPOLYCURVE *v = (const TTPOLYCURVE *)(b + e);
-          if (v->wType == TT_PRIM_LINE)
-            for (int i = 0; i < v->cpfx; i++) p.push_back(q = {fx(v->apfx[i].x), fx(v->apfx[i].y)});
-          else if (v->wType == TT_PRIM_QSPLINE)
-            for (int i = 0; i + 1 < v->cpfx; i++) {
-              const P2 m{fx(v->apfx[i].x), fx(v->apfx[i].y)};
-              P2 z{fx(v->apfx[i + 1].x), fx(v->apfx[i + 1].y)};
-              if (i + 2 < v->cpfx) z = {(m.x + z.x) / 2, (m.y + z.y) / 2};
-              for (int t = 1; t <= 8; t++) {
-                const double u = t / 8., w = 1 - u;
-                p.push_back({w * w * q.x + 2 * w * u * m.x + u * u * z.x, w * w * q.y + 2 * w * u * m.y + u * u * z.y});
-              }
-              q = z;
-            }
-          e += sizeof(TTPOLYCURVE) + (v->cpfx - 1) * sizeof(POINTFX);
-        }
-        a += h->cb;
-        for (P2 &w : p) w = {w.x * sx, w.y * sy};
-        o.out.push_back(std::move(p));
-      }
-  }
-  SelectObject(paper(), old);
-  if (!o.out.empty()) {
-    o.x0 = o.y0 = 1e30;
-    o.x1 = o.y1 = -1e30;
-    for (auto &p : o.out)
-      for (P2 q : p) {
-        o.x0 = std::min(o.x0, q.x);
-        o.x1 = std::max(o.x1, q.x);
-        o.y0 = std::min(o.y0, q.y);
-        o.y1 = std::max(o.y1, q.y);
-      }
-  }
+  if (!f.file) return o;
+  o.adv = font::outline(f.file, c, o.out) * f.sx * k;
+  if (o.out.empty()) return o;
+  o.x0 = o.y0 = 1e30;
+  o.x1 = o.y1 = -1e30;
+  for (auto &p : o.out)
+    for (P2 &q : p) {
+      q = {q.x * f.sx * k, q.y * f.sy * k};
+      o.x0 = std::min(o.x0, q.x);
+      o.x1 = std::max(o.x1, q.x);
+      o.y0 = std::min(o.y0, q.y);
+      o.y1 = std::max(o.y1, q.y);
+    }
   return o;
 }
 
@@ -369,22 +342,15 @@ Face *face(const std::string &name) {  // under the lock
   const Stand *s = &STANDS[2];
   for (auto &q : STANDS)
     if (name == q.mac) s = &q;
-  for (auto &q : s->font) {
-    if (!q.name) break;
-    if (f->font) DeleteObject(f->font);
-    f->font = CreateFontW(-Face::EM, 0, 0, 0, q.weight, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_ONLY_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, 0, q.name);
-    const HGDIOBJ old = SelectObject(paper(), f->font);
-    wchar_t is[LF_FACESIZE] = {};
-    GetTextFaceW(paper(), LF_FACESIZE, is);
-    SelectObject(paper(), old);
-    if (!lstrcmpiW(is, q.name)) break;  // else GDI has put something of its own in its place
-  }
+  for (auto &q : s->font)
+    if (q.name && (f->file = font::open(q.name, q.weight))) break;
+  if (!f->file) f->file = font::open(nullptr, 700);
   double wide = 0;
   for (int c = 'A'; c <= 'Z'; c++) wide += glyph(*f, c).adv / 26;
   const double cap = glyph(*f, 'H').y1;
   if (wide > 0 && cap > 0) {
-    f->sx *= s->wide / wide;
-    f->sy *= s->cap / cap;
+    f->sx = s->wide / wide;
+    f->sy = s->cap / cap;
   }
   f->cap = s->cap;
   f->small = s->small;

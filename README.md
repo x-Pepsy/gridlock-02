@@ -33,7 +33,20 @@ You’ll need Windows 10 or 11, a graphics card with OpenGL 4.1 and [MinGW-w64](
 .\gridlock.exe
 ```
 
-The result is a single file that runs without anything else installed. The code that stands in for the macOS frameworks is in [`windows`](windows). Signs and lettering use the closest typefaces your PC has, so they look a little different from the Mac version.
+The result is a single file that runs without anything else installed. The code that stands in for the macOS frameworks is in [`port`](port). Signs and lettering use the closest typefaces your PC has, so they look a little different from the Mac version.
+
+## Run it on Linux
+
+You’ll need a C++ compiler (`sudo apt install g++` on Debian and Ubuntu) and a desktop with OpenGL 4.1. In the folder containing `gridlock.cpp`, run
+
+```sh
+./build-linux.sh
+./gridlock
+```
+
+It needs no development packages: X11, OpenGL, fonts and sound are looked up when the game starts, and any ordinary desktop has them. On Wayland it runs through XWayland. The more typefaces are installed, the closer the signs come to the Mac version; `sudo apt install fonts-liberation fonts-roboto fonts-comic-neue` helps on Debian and Ubuntu.
+
+It also runs in WSL on Windows 11. For sound, run `sudo apt install libpulse0` there first. A window from WSL cannot hold the mouse pointer, so to keep turning, leave the pointer at the left or right edge. The Windows version is faster and has neither limit.
 
 ## First ride
 
@@ -51,7 +64,7 @@ Press **G** to grab your skateboard, **W** to push and **Space** to ollie. Land 
 | M | Open the city map |
 | Z | Replay the last trick, stunt or crash |
 | Tab | Show all controls |
-| Cmd F, on Windows F11 | Full screen |
+| Cmd F, on Windows and Linux F11 | Full screen |
 | Esc | Pause |
 
-Progress is saved in `~/Library/Application Support/GRIDLOCK 02/save.txt`, on Windows in `%APPDATA%\GRIDLOCK 02\save.txt`.
+Progress is saved in `~/Library/Application Support/GRIDLOCK 02/save.txt`, on Windows in `%APPDATA%\GRIDLOCK 02\save.txt` and on Linux in `~/.local/share/GRIDLOCK 02/save.txt`.

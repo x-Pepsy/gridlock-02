@@ -1,4 +1,4 @@
-// Windows side of GRIDLOCK '02: the game's window. The counterpart of the Cocoa part of gridlock.cpp, which includes this at its very end.
+// GRIDLOCK '02 without a Mac: the game's window. The counterpart of the Cocoa part of gridlock.cpp, which includes this at its very end.
 static double now() { return plat::now(); }
 
 struct Window {

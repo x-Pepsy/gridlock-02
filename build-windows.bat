@@ -35,11 +35,12 @@ echo "%CXX%" | find /i "clang" >nul && (
 set "OUT=%TEMP%\gridlock-build-%RANDOM%%RANDOM%"
 mkdir "%OUT%" || exit /b 1
 echo Compiling with "%CXX%" ... this takes a minute or two.
-windres -I windows windows\gridlock.rc -o "%OUT%\res.o" || goto :failed
-"%CXX%" %FLAGS% -c windows\paint.cpp -o "%OUT%\paint.o" || goto :failed
-"%CXX%" %FLAGS% -c windows\platform.cpp -o "%OUT%\platform.o" || goto :failed
+windres -I port port\gridlock.rc -o "%OUT%\res.o" || goto :failed
+for %%f in (paint windows windows_fonts) do (
+  "%CXX%" %FLAGS% -c port\%%f.cpp -o "%OUT%\%%f.o" || goto :failed
+)
 "%CXX%" %FLAGS% -c gridlock.cpp -o "%OUT%\gridlock.o" || goto :failed
-"%CXX%" %LDFLAGS% "%OUT%\gridlock.o" "%OUT%\paint.o" "%OUT%\platform.o" "%OUT%\res.o" -o gridlock.exe -lopengl32 -lgdi32 -luser32 -lole32 -lavrt -luuid -lwinpthread || goto :failed
+"%CXX%" %LDFLAGS% "%OUT%\gridlock.o" "%OUT%\paint.o" "%OUT%\windows.o" "%OUT%\windows_fonts.o" "%OUT%\res.o" -o gridlock.exe -lopengl32 -lgdi32 -luser32 -lole32 -lavrt -luuid -lwinpthread || goto :failed
 rmdir /s /q "%OUT%"
 echo Done: gridlock.exe
 exit /b 0

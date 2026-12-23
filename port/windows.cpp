@@ -1,4 +1,4 @@
-// Windows side of GRIDLOCK '02: window, OpenGL, keyboard, mouse, sound output and clock. See platform.h.
+// GRIDLOCK '02 on Windows: window, OpenGL, keyboard, mouse, sound output and clock. See platform.h.
 #define NOMINMAX
 #define INITGUID
 #include <windows.h>
@@ -8,6 +8,8 @@
 #include <mmdeviceapi.h>
 
 #include "platform.h"
+
+#include "keys.h"
 
 #include <GL/wglext.h>
 
@@ -37,6 +39,12 @@ static std::wstring wide(const char *s) {
   std::wstring w(n > 0 ? n - 1 : 0, 0);
   if (n > 1) MultiByteToWideChar(CP_UTF8, 0, s, -1, &w[0], n);
   return w;
+}
+std::string saveFolder() {
+  const char *a = getenv("APPDATA");
+  std::string o = a ? a : "";
+  std::replace(o.begin(), o.end(), '\\', '/');
+  return o.empty() ? o : o + "/GRIDLOCK 02";
 }
 int rename(const char *from, const char *to) {
   return MoveFileExW(wide(from).c_str(), wide(to).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) ? 0 : -1;
@@ -203,13 +211,6 @@ bool stickyKnown = false;
 void say(Ev t, int code = 0, bool on = false, float x = 0, float y = 0) {
   if (tell) tell(who, {t, code, on, x, y});
 }
-// Places of the keys: scan codes of a PC keyboard (from 0x80 on those with the E0 prefix) and the game's numbers for them.
-const uint8_t PLACE[][2] = {
-    {0x1E, 0},  {0x1F, 1},  {0x20, 2},  {0x21, 3},  {0x23, 4},  {0x22, 5},  {0x2C, 6},  {0x2D, 7},  {0x2E, 8},  {0x2F, 9},  {0x56, 10}, {0x30, 11},
-    {0x10, 12}, {0x11, 13}, {0x12, 14}, {0x13, 15}, {0x15, 16}, {0x14, 17}, {0x02, 18}, {0x03, 19}, {0x04, 20}, {0x05, 21}, {0x07, 22}, {0x06, 23},
-    {0x0D, 24}, {0x0A, 25}, {0x08, 26}, {0x0C, 27}, {0x09, 28}, {0x0B, 29}, {0x1B, 30}, {0x18, 31}, {0x16, 32}, {0x1A, 33}, {0x17, 34}, {0x19, 35},
-    {0x1C, 36}, {0x26, 37}, {0x24, 38}, {0x28, 39}, {0x25, 40}, {0x27, 41}, {0x2B, 42}, {0x33, 43}, {0x35, 44}, {0x31, 45}, {0x32, 46}, {0x34, 47},
-    {0x0F, 48}, {0x39, 49}, {0x29, 50}, {0x0E, 51}, {0x01, 53}, {0x9C, 76}, {0xCB, 123}, {0xCD, 124}, {0xD0, 125}, {0xC8, 126}};
 int placeOf(LPARAM l) {
   const int sc = (int)(l >> 16 & 0x7F) | (l & (1 << 24) ? 0x80 : 0);
   for (auto &p : PLACE)

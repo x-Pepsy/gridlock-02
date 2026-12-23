@@ -1,2 +1,3 @@
-# cmd.exe needs Windows line ends in a batch file, also when it comes out of a ZIP
+# cmd.exe needs Windows line ends in a batch file, also when it comes out of a ZIP, and sh cannot live with them
 *.bat -text
+*.sh text eol=lf
