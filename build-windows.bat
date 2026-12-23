@@ -27,7 +27,7 @@ if not defined CXX set "CXX=g++"
 
 set "FLAGS=-std=c++17 -O2"
 set "LDFLAGS=-static -mwindows -Wl,--stack,16777216"
-echo "%CXX%" | find /i "clang" >nul && (
+echo "%CXX%" | "%SystemRoot%\System32\find.exe" /i "clang" >nul && (
   set "FLAGS=!FLAGS! --target=x86_64-w64-windows-gnu -femulated-tls"
   set "LDFLAGS=!LDFLAGS! --target=x86_64-w64-windows-gnu -fuse-ld=lld"
 )
